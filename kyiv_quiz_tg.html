@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Який ти район Києва?</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #111111;
+    --surface: #1c1c1c;
+    --surface2: #242424;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.15);
+    --border-active: rgba(255,255,255,0.5);
+    --text: #efefef;
+    --text-sec: #777;
+    --text-muted: #444;
+    --radius: 13px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 16px;
+    overscroll-behavior: none;
+  }
+
+  #app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0 18px 40px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* PROGRESS */
+  .progress-wrap { padding: 24px 0 0; margin-bottom: 28px; }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .progress-scene {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .progress-count { font-size: 11px; color: var(--text-muted); }
+  .progress-track {
+    height: 1px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: rgba(255,255,255,0.35);
+    border-radius: 1px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* QUESTION */
+  .q-wrap { flex: 1; display: flex; flex-direction: column; }
+  .q-context {
+    font-size: 14px;
+    color: var(--text-sec);
+    line-height: 1.7;
+    margin-bottom: 22px;
+    padding: 14px 15px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border-left: 1px solid rgba(255,255,255,0.2);
+  }
+  .q-text {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 20px;
+    letter-spacing: -0.025em;
+  }
+  .choices { display: flex; flex-direction: column; gap: 7px; }
+  .choice {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    text-align: left;
+    cursor: pointer;
+    color: rgba(255,255,255,0.75);
+    font-size: 14px;
+    line-height: 1.5;
+    font-family: inherit;
+    transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
+  }
+  .choice:hover { background: var(--surface2); border-color: var(--border-hover); color: var(--text); }
+  .choice:active { transform: scale(0.985); }
+  .choice.selected { border-color: var(--border-active); background: var(--surface2); color: var(--text); }
+  .choice:disabled { cursor: default; opacity: 0.4; }
+  .choice.selected:disabled { opacity: 1; }
+
+  /* INTRO */
+  .intro-wrap { flex: 1; display: flex; flex-direction: column; padding-top: 48px; }
+  .intro-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    font-weight: 500;
+  }
+  .intro-emoji { font-size: 54px; margin-bottom: 20px; line-height: 1; }
+  .intro-title {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+  }
+  .intro-sub {
+    font-size: 15px;
+    color: var(--text-sec);
+    line-height: 1.65;
+    margin-bottom: auto;
+  }
+  .intro-stats {
+    display: flex;
+    gap: 20px;
+    margin: 28px 0;
+    padding: 18px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .intro-stat { display: flex; flex-direction: column; gap: 3px; }
+  .intro-stat-num { font-size: 18px; font-weight: 600; color: var(--text); }
+  .intro-stat-label { font-size: 12px; color: var(--text-muted); }
+  .start-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--text);
+    color: #111;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: -0.01em;
+    transition: opacity 0.12s, transform 0.1s;
+  }
+  .start-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* RESULT */
+  .result-wrap { flex: 1; display: flex; flex-direction: column; padding-top: 24px; }
+  .result-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    font-weight: 500;
+  }
+  .result-emoji-big { font-size: 54px; display: block; margin-bottom: 16px; line-height: 1; }
+  .result-card {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 10px;
+  }
+  .result-name {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.03em;
+    margin-bottom: 5px;
+    line-height: 1.2;
+  }
+  .result-district {
+    font-size: 13px;
+    color: var(--text-sec);
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+  .result-divider {
+    height: 1px;
+    background: var(--border);
+    margin-bottom: 14px;
+  }
+  .result-desc {
+    font-size: 14px;
+    color: var(--text-sec);
+    line-height: 1.72;
+    margin-bottom: 16px;
+  }
+  .traits { display: flex; flex-wrap: wrap; gap: 6px; }
+  .trait {
+    font-size: 12px;
+    padding: 5px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--text-sec);
+  }
+  .share-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--text);
+    color: #111;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 4px;
+    transition: opacity 0.12s, transform 0.1s;
+  }
+  .share-btn:active { transform: scale(0.98); opacity: 0.9; }
+  .restart-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 8px;
+  }
+  .restart-btn:active { opacity: 0.6; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .animate-in { animation: fadeUp 0.28s ease forwards; }
+</style>
+</head>
+<body>
+<div id="app"><div id="root"></div></div>
+<script>
+if (window.Telegram?.WebApp) {
+  Telegram.WebApp.ready();
+  Telegram.WebApp.expand();
+  Telegram.WebApp.setHeaderColor('#111111');
+  Telegram.WebApp.setBackgroundColor('#111111');
+}
+
+const questions = [
+  {
+    scene: "08:12 — ранок",
+    context: "Будильник вже двічі. Ти не встав, але й не спиш — просто лежиш і дивишся в стелю.",
+    text: "Про що думаєш у ці перші хвилини?",
+    choices: [
+      { text: "Прокручую вчорашній вечір — щось треба дообміркувати", type: "reitarska" },
+      { text: "Вже планую день — зустрічі, задачі, що купити", type: "pechersk" },
+      { text: "Ні про що. Просто лежу. Це і є кайф", type: "obolon" },
+      { text: "Хочу кави — ні про що інше думати не можу", type: "podil" },
+      { text: "Чи встигну на тренування якщо встану зараз", type: "zoloti" },
+      { text: "Перевіряю телефон — скільки задач або замовлень прийшло", type: "poznyaky" }
+    ]
+  },
+  {
+    scene: "08:40 — кухня",
+    context: "Є 15 хвилин до виходу — або більше, якщо захочеш.",
+    text: "Що зі сніданком?",
+    choices: [
+      { text: "Вийду раніше і зайду в свою кав'ярню — там і поснідаю", type: "podil" },
+      { text: "Замовив вчора через Bolt Food — вже привезуть", type: "poznyaky" },
+      { text: "Яйця або вівсянка. Сам зготую, недовго", type: "pechersk" },
+      { text: "Кава — це і є сніданок. Решта зайве", type: "reitarska" },
+      { text: "Що є в холодильнику. Не думаю про це вранці", type: "obolon" },
+      { text: "Смузі або що є швидкого — і одразу на тренаж", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "09:15 — вулиця",
+    context: "Виходиш. На вулиці звичайний київський ранок. Місто вже живе.",
+    text: "Як дістаєшся куди треба?",
+    choices: [
+      { text: "Пішки — мені до всього близько, це і є кайф", type: "podil" },
+      { text: "Болт Комфорт. Не хочу думати про маршрут", type: "pechersk" },
+      { text: "Метро — надійно, без питань", type: "poznyaky" },
+      { text: "Велосипед або самокат", type: "reitarska" },
+      { text: "Своєю машиною. Пробки — частина Києва", type: "obolon" },
+      { text: "Залежить від настрою. Іноді пішки, іноді таксі", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "09:30 — в дорозі",
+    context: "Є хвилин двадцять для себе. Ніхто не чіпає.",
+    text: "Що слухаєш?",
+    choices: [
+      { text: "Подкаст — зараз цікавий про дизайн або культуру", type: "reitarska" },
+      { text: "Свій плейліст. Завжди один і той самий ранковий", type: "obolon" },
+      { text: "Нічого. Дивлюсь у вікно і думаю", type: "podil" },
+      { text: "Нову музику — постійно щось шукаю", type: "zoloti" },
+      { text: "Аудіокнига або курс — не хочу гаяти час", type: "pechersk" },
+      { text: "Що попало. Вмикаю і їду", type: "poznyaky" }
+    ]
+  },
+  {
+    scene: "11:30 — обід",
+    context: "Друг пише: «Де обідаємо?» Ти не думав про це, але тепер думаєш.",
+    text: "Що пропонуєш?",
+    choices: [
+      { text: "Є одне місце на Подолі — без вивіски, але готують добре", type: "podil" },
+      { text: "Ресторан із нормальним меню без черги — в мене є список", type: "pechersk" },
+      { text: "Суші додому? Замовимо і поїмо нормально", type: "obolon" },
+      { text: "Є нова кав'ярня тут поряд — хотів перевірити", type: "reitarska" },
+      { text: "Фудкорт у торговому — там є все і швидко", type: "poznyaky" },
+      { text: "Бранч? Можна той на Золотих, там норм", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "14:00 — сторіс",
+    context: "Постиш сторіс. Щось із дня — кава, вулиця, нічого особливого. Додаєш геолокацію.",
+    text: "Що там написано?",
+    choices: [
+      { text: "Назва бару — і всі знають який це", type: "podil" },
+      { text: "Ресторан або лаунж із видом", type: "pechersk" },
+      { text: "Просто «Київ» або взагалі без геолокації", type: "obolon" },
+      { text: "Кав'ярня — та що без вивіски і з хорошою обжаркою", type: "reitarska" },
+      { text: "River Mall або Sport Life", type: "poznyaky" },
+      { text: "ЦУМ або щось біля Хрещатика", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "18:00 — вільний вечір",
+    context: "Робочий день скінчився. В тебе є вечір і жодних зобов'язань.",
+    text: "Що робиш?",
+    choices: [
+      { text: "Іду в бар — там завжди хтось знайомий знайдеться", type: "podil" },
+      { text: "Goodwine, потім до когось або в ресторан", type: "pechersk" },
+      { text: "Шашлики на набережній або гуляти з собакою", type: "obolon" },
+      { text: "Якийсь івент — виставка, лекція, щось відкривається", type: "reitarska" },
+      { text: "Додому. В п'ятницю я не людина", type: "poznyaky" },
+      { text: "Зустріч із друзями — кафе або прогулянка центром", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "18:30 — по дорозі додому",
+    context: "Треба щось докупити. Не екстрено, але сьогодні.",
+    text: "Куди йдеш?",
+    choices: [
+      { text: "У маленький магазин поряд — знаю де що лежить", type: "podil" },
+      { text: "Замовлю через додаток — привезуть за годину", type: "pechersk" },
+      { text: "АТБ або Сільпо — залежно що ближче", type: "obolon" },
+      { text: "Є ринок тут поряд — іноді краще ніж супермаркет", type: "reitarska" },
+      { text: "Bolt Food або Glovo — давно не ходжу в магазин сам", type: "poznyaky" },
+      { text: "Novus або Fora — і заодно зайду ще кудись", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "20:00 — думки про собаку",
+    context: "Вже давно думаєш. І ось майже вирішив.",
+    text: "Якого береш?",
+    choices: [
+      { text: "Дворняга із притулку — найкращий варіант без питань", type: "podil" },
+      { text: "Пудель або щось маленьке — зручно і мило", type: "pechersk" },
+      { text: "Великий — щоб гуляти разом по-справжньому", type: "obolon" },
+      { text: "Будь-який — головне характер, не порода", type: "reitarska" },
+      { text: "Амстаф або стаффі — серйозний пес", type: "poznyaky" },
+      { text: "Французький бульдог або мопс", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "22:30 — перед сном",
+    context: "День скінчився. Ти вдома — і нарешті є момент для себе.",
+    text: "Що робиш?",
+    choices: [
+      { text: "Читаю або слухаю — щоб голова перемкнулась", type: "reitarska" },
+      { text: "Ще трохи роблю — є незакрите, не можу просто лягти", type: "pechersk" },
+      { text: "Серіал або відео — поки не засну", type: "obolon" },
+      { text: "Листуюсь із кимось або гортаю стрічку без мети", type: "podil" },
+      { text: "Готую одяг і речі на завтра — люблю бути готовим", type: "poznyaky" },
+      { text: "Скінкер або щось для обличчя — ритуал є ритуал", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "субота — без планів",
+    context: "Прокинувся пізніше звичайного. Нікуди не треба.",
+    text: "Як проводиш день?",
+    choices: [
+      { text: "Довга прогулянка містом — заходжу куди очі дивляться", type: "podil" },
+      { text: "Пілатес або спа — вихідні для себе, не для всіх", type: "pechersk" },
+      { text: "На природу або на пляж — якщо є погода", type: "obolon" },
+      { text: "Блошиний ринок, галерея або кав'ярня і книжка", type: "reitarska" },
+      { text: "Торговий центр — треба кілька речей і заодно поїсти", type: "poznyaky" },
+      { text: "Бранч із друзями, потім куди понесе", type: "zoloti" }
+    ]
+  },
+  {
+    scene: "субота — вечір",
+    context: "Суботній вечір. Всі щось роблять. Тобі пропонують вибрати.",
+    text: "Де ти будеш?",
+    choices: [
+      { text: "У тому ж барі на Подолі — тут завжди добре", type: "podil" },
+      { text: "В ресторані — нарешті той що давно хотів спробувати", type: "pechersk" },
+      { text: "Вдома з кіно, суші і без нікого — це теж план", type: "obolon" },
+      { text: "На якійсь вечірці або у лофті — є запрошення", type: "reitarska" },
+      { text: "Можна і в кіно, можна і вдома — побачимо", type: "poznyaky" },
+      { text: "На прогулянці центром — Київ вночі це окремо", type: "zoloti" }
+    ]
+  }
+];
+
+const results = {
+  podil: {
+    emoji: "🍺",
+    name: "Ти — Поділ",
+    district: "і живеш ти щасливо на Подолі",
+    desc: "Плівковий фотик у рюкзаку, пінта після роботи і думка з кожного приводу. Ти знаєш усі бари без вивіски і вважаєш, що центр — це ось саме ця вулиця.",
+    traits: ["кав'ярня без вивіски", "пінта у п'ятницю", "собака з притулку", "є думка з усього"]
+  },
+  pechersk: {
+    emoji: "🌹",
+    name: "Ти — Печерськ",
+    district: "і живеш ти щасливо на Печерську",
+    desc: "Болт Комфорт, Goodwine у п'ятницю, пілатес у вівторок. Ти не хвалишся — просто живеш так, як тобі комфортно. І так, комфорт — це конкретна цифра.",
+    traits: ["завжди Комфорт", "Goodwine по п'ятницях", "пілатес-реформер", "список ресторанів"]
+  },
+  obolon: {
+    emoji: "🏖",
+    name: "Ти — Оболонь",
+    district: "і живеш ти щасливо на Оболоні",
+    desc: "Шашлики на пляжі, великий пес і ти знаєш де найкраща кулька в районі. Ніякого снобізму — просто живеш і кайфуєш. Центр переоцінений.",
+    traits: ["набережна завжди поруч", "великий пес", "своя машина", "«центр переоцінений»"]
+  },
+  reitarska: {
+    emoji: "🪴",
+    name: "Ти — Рейтарська",
+    district: "і живеш ти щасливо на Рейтарській",
+    desc: "Вінілова платівка, квіти зі Стан і кава де знають ім'я. Ранок без телефону хоча б перші двадцять хвилин. Ти навряд чи пояснив би чому тут дорожче — просто атмосфера.",
+    traits: ["вінільний програвач", "квіти зі Стан", "ранок без телефону", "подкасти в дорозі"]
+  },
+  poznyaky: {
+    emoji: "🏢",
+    name: "Ти — Позняки",
+    district: "і живеш ти щасливо на Позняках",
+    desc: "River Mall, Sport Life і Bolt Food. Ти практичний і тобі не треба нікому нічого доводити. Центр — це пробки, а тут всього вистачає.",
+    traits: ["Sport Life карта", "Bolt Food щодня", "метро без питань", "павербанк завжди"]
+  },
+  zoloti: {
+    emoji: "👟",
+    name: "Ти — Золоті Ворота",
+    district: "і живеш ти щасливо на Золотих",
+    desc: "Adidas шорти, Maison Margiela сережки і ЦУМ. Ти в темпі міста — знаєш де відкрилось нове місце і виглядаєш так, ніби завжди кудись йдеш.",
+    traits: ["ЦУМ", "французький бульдог", "бранч у суботу", "завжди кудись іде"]
+  }
+};
+
+let answers = [], current = 0;
+
+function getTopType() {
+  const c = {};
+  answers.forEach(a => c[a] = (c[a]||0)+1);
+  return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+}
+
+function setContent(html) {
+  const root = document.getElementById('root');
+  root.innerHTML = html;
+  root.classList.remove('animate-in');
+  void root.offsetWidth;
+  root.classList.add('animate-in');
+}
+
+function renderIntro() {
+  setContent(`
+    <div class="intro-wrap">
+      <div class="intro-eyebrow">SKVOT × Київський тест</div>
+      <div class="intro-emoji">🗺</div>
+      <div class="intro-title">Який ти район Києва?</div>
+      <div class="intro-sub">Проживи свій день у місті — і в кінці дізнаєшся де ти живеш за духом.</div>
+      <div class="intro-stats">
+        <div class="intro-stat"><span class="intro-stat-num">12</span><span class="intro-stat-label">питань</span></div>
+        <div class="intro-stat"><span class="intro-stat-num">6</span><span class="intro-stat-label">районів</span></div>
+        <div class="intro-stat"><span class="intro-stat-num">~3 хв</span><span class="intro-stat-label">часу</span></div>
+      </div>
+      <button class="start-btn" onclick="startGame()">Почати →</button>
+    </div>
+  `);
+}
+
+function startGame() { answers=[]; current=0; renderQuestion(); }
+
+function renderQuestion() {
+  const q = questions[current];
+  const pct = (current/questions.length)*100;
+  setContent(`
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span class="progress-scene">${q.scene}</span>
+        <span class="progress-count">${current+1} / ${questions.length}</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="q-wrap">
+      <div class="q-context">${q.context}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="choices">
+        ${q.choices.map((c,i)=>`<button class="choice" onclick="choose(${i})">${c.text}</button>`).join('')}
+      </div>
+    </div>
+  `);
+}
+
+function choose(idx) {
+  const type = questions[current].choices[idx].type;
+  answers.push(type);
+  const btns = document.querySelectorAll('.choice');
+  btns.forEach(b=>b.disabled=true);
+  btns[idx].classList.add('selected');
+  setTimeout(()=>{ current++; current<questions.length ? renderQuestion() : renderResult(); }, 320);
+}
+
+function renderResult() {
+  const type = getTopType();
+  const r = results[type];
+  setContent(`
+    <div class="result-wrap">
+      <div class="result-eyebrow">Твій результат</div>
+      <span class="result-emoji-big">${r.emoji}</span>
+      <div class="result-card">
+        <div class="result-name">${r.name}</div>
+        <div class="result-district">${r.district}</div>
+        <div class="result-divider"></div>
+        <div class="result-desc">${r.desc}</div>
+        <div class="traits">${r.traits.map(t=>`<span class="trait">${t}</span>`).join('')}</div>
+      </div>
+      <button class="share-btn" onclick="share('${r.name}','${r.district}')">Поділитись у сторіс ↗</button>
+      <button class="restart-btn" onclick="startGame()">Пройти знову</button>
+    </div>
+  `);
+}
+
+function share(name, district) {
+  const text = `${name}\n${district} 🗺`;
+  if (window.Telegram?.WebApp) { try { Telegram.WebApp.sendData(text); } catch(e){} }
+  if (navigator.share) { navigator.share({text}); }
+  else { navigator.clipboard.writeText(text).then(()=>alert('Скопійовано!')); }
+}
+
+renderIntro();
+</script>
+</body>
+</html>
